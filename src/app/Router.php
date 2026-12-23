@@ -7,11 +7,16 @@ class Router
     public function __construct(
         private array $patterns,
     ) {
+        foreach ($this->patterns as $pattern => $route) {
+            if (is_string($route)) {
+                $this->patterns[$pattern] = Route::template($route);
+            }
+        }
     }
 
-    public function route(string $locator): Route
+    public function route(string $locator): Handler
     {
-        foreach ($this->patterns as $pattern => $template) {
+        foreach ($this->patterns as $pattern => $route) {
             if (preg_match($pattern, $locator, $matches) !== 1) {
                 continue;
             }
@@ -22,7 +27,7 @@ class Router
                 $replacements['{' . $name . '}'] = $value;
             }
 
-            return new Route(strtr($template, $replacements), $params);
+            return new Handler($route->handlerId($replacements), $params);
         }
 
         throw new Exception('Route not found', Exception::CODE_ROUTE_NOT_FOUND);

@@ -3,6 +3,9 @@ services:
     build: php
     volumes:
       - ../src:/var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - moishop
 
@@ -16,6 +19,28 @@ services:
       - php
     networks:
       - moishop
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: moishop
+      POSTGRES_PASSWORD: moishop
+      POSTGRES_DB: moishop
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moishop -d moishop"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - moishop
+
+volumes:
+  postgres_data:
 
 networks:
   moishop:
